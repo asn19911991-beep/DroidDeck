@@ -1,30 +1,30 @@
 # Galaxy J7 Prime 2 (SM-G611F) — ARMv7 uyumluluk denetimi
 
-**Durum:** Ön inceleme; çalışan ARMv7 APK'sı değildir.  
+**Durum: Uygun değil — mevcut DroidDeck oyun çalışma zinciri bu telefona ARMv7 portuyla taşınamaz.** Bu rapor APK değildir.
 **Hedef cihaz:** Samsung Galaxy J7 Prime 2, Android 9, kullanıcının bildirdiği 32 bit `armeabi-v7a` Android ortamı, Mali-T830 MP1, 3 GB RAM.
 
-## İlk bulgular
+## Doğrulanan proje engelleri
 
-1. `app/build.gradle` içindeki NDK `abiFilters` yalnızca `arm64-v8a` içeriyor. Bu nedenle mevcut APK yapılandırması ARMv7 APK üretmiyor.
-2. `app/src/main/AndroidManifest.xml` Vulkan donanım özelliğini `0x401000` sürümünde zorunlu ilan ediyor. Bu gereksinimin J7 Prime 2'nin gerçek Android sürücüsünde karşılanıp karşılanmadığı cihazdan alınmış Vulkan özellik dökümüyle doğrulanmalı.
-3. `app/src/main/cpp/CMakeLists.txt` ve yerel bağımlılıklar Android ABI'sine göre derleniyor; NPU bileşeni özellikle `arm64-v8a` koşuluna bağlı. Uygulamanın yalnızca ABI filtresini değiştirmek yeterli değil.
-4. VITURE ve UVC gibi isteğe bağlı yerel SDK yolları da mevcut Gradle doğrulamasında `arm64-v8a` dosyaları bekliyor.
-5. DroidDeck'in Steam/Proton/FEX çalışma zincirinin ARMv7 için eşdeğer yerel ikilileri ve bağımlılıkları bu ön incelemede doğrulanmadı. Bu nedenle ARMv7 derlemesi veya oyun çalışması vaat edilemez.
+1. `app/build.gradle` içindeki NDK `abiFilters` yalnızca `arm64-v8a` içeriyor. Mevcut uygulama APK'sı ARMv7 için derlenmiyor.
+2. `app/src/main/AndroidManifest.xml`, Vulkan 1.1 donanım özelliğini (`0x401000`) zorunlu ilan ediyor.
+3. `app/src/main/cpp/CMakeLists.txt` NPU kodunu yalnızca `arm64-v8a` için ekliyor. Diğer yerel C/C++ hedefleri de yeniden derlenip ARMv7 üzerinde doğrulanmalı.
+4. Gradle yapılandırması isteğe bağlı VITURE ve UVC SDK'larında da `arm64-v8a` kitaplıklarını bekliyor.
+5. `tools/build_local.sh` Linux misafir/preload bileşenlerini açıkça `aarch64-linux-gnu` araçlarıyla derliyor ve çıktıları `app/src/main/jniLibs/arm64-v8a` altına koyuyor. Yani yalnızca Android ABI filtresini değiştirmek, APK'nın içindeki Linux çalışma zamanı bileşenlerini ARMv7 yapmaz.
+6. Resmî README, Android 9+ şartının yanında Adreno 730 veya daha yeni GPU'ları hedefliyor; Mali GPU'ları deneysel olarak tanımlıyor. J7 Prime 2'nin Mali-T830 GPU'su bu nedenle desteklenen hedef sınıfında değil.
 
-## Güvenli port sırası
+## Sonuç
 
-- [ ] Cihazdan gerçek ABI listesini ve Vulkan API/uzantı özelliklerini doğrula.
-- [ ] Android uygulama katmanındaki ARM64-only JNI kitaplıklarını ve önceden derlenmiş ikilileri envanterle.
-- [ ] Her yerel bağımlılığın ARMv7 kaynağı/derleme hedefi ve lisansını doğrula.
-- [ ] ARMv7 için derlenemeyen özellikleri açıkça devre dışı bırak; sahte ABI desteği ekleme.
-- [ ] Önce yalnızca uygulamanın açılması ve temel arayüz için CI derlemesi/testi yap.
-- [ ] Ardından runtime, grafik sürücüsü, Steam oturumu ve oyun başlatmayı cihaz üzerinde ayrı ayrı test et.
+Bu cihazda yalnızca uygulama arayüzünü açan bir ARMv7 deneme APK'sı teorik olarak ayrı bir çalışma olabilir; ancak bu, DroidDeck'in Steam/Proton oyun çalışma zincirini çalıştıracağı anlamına gelmez. Mevcut kaynaklar, ARMv7 için gerekli bütün yerel kitaplıkların ve oyun runtime'ının bulunduğunu göstermiyor. Bu yüzden sahte `armeabi-v7a` etiketi eklemek, Vulkan kontrolünü gelişigüzel kaldırmak veya ARM64 dosyalarını ARMv7 diye paketlemek doğru değil.
 
-## Şimdilik yapılmayanlar
+**Karar:** Bu telefon için çalışan oyun oynatma hedefiyle DroidDeck ARMv7 portuna devam etmek teknik olarak gerçekçi görünmüyor. Mevcut cihazda çalışan bir APK ve oyun desteği varmış gibi sunulmayacak.
+
+## Doğrulama için eksik cihaz verisi
+
+Telefonun gerçek ABI ve Vulkan sürücüsünü raporlayan çıktısı henüz alınmadı. Bu bilgi, cihazın 32 bit Android ortamını ve Vulkan özelliğini kesinleştirmek için yararlı olabilir; ancak yukarıdaki ARM64 çalışma zamanı engellerini tek başına çözmez.
+
+## Yapılmayanlar
 
 - `arm64-v8a` filtresi `armeabi-v7a` olarak değiştirilmedi.
-- Vulkan zorunluluğu kaldırılmadı.
+- Vulkan gereksinimi kaldırılmadı.
 - ARM64 yerel kitaplıkları ARMv7 olarak yeniden adlandırılmadı veya paketlenmedi.
-- Test edilmemiş APK üretilmiş gibi sunulmadı.
-
-Bu not, port çalışmasının ilk teknik kontrol listesidir. Gerçek cihaz uyumluluğu kanıtlanmadan yayın APK'sı oluşturulmayacaktır.
+- Çalıştığı doğrulanmamış APK yayımlanmadı.
