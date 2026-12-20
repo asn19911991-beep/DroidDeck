@@ -2,11 +2,11 @@ package com.droiddeck.diagnostics;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.content.pm.ConfigurationInfo;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.StatFs;
-import android.content.pm.ConfigurationInfo;
-import android.content.pm.PackageManager;
 import android.view.Gravity;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -20,36 +20,36 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
 
         StringBuilder report = new StringBuilder();
-        report.append("DROIDDECK DEVICE CHECK\\n");
-        report.append("========================\\n\\n");
-        report.append("Model: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append('\\n');
+        report.append("DROIDDECK DEVICE CHECK\n");
+        report.append("========================\n\n");
+        report.append("Model: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append('\n');
         report.append("Android: ").append(Build.VERSION.RELEASE)
-              .append(" (API ").append(Build.VERSION.SDK_INT).append(")\\n");
-        report.append("Supported ABIs: ").append(join(Build.SUPPORTED_ABIS)).append('\\n');
-        report.append("32-bit ABIs: ").append(join(Build.SUPPORTED_32_BIT_ABIS)).append('\\n');
-        report.append("64-bit ABIs: ").append(join(Build.SUPPORTED_64_BIT_ABIS)).append("\\n\\n");
+              .append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
+        report.append("Supported ABIs: ").append(join(Build.SUPPORTED_ABIS)).append('\n');
+        report.append("32-bit ABIs: ").append(join(Build.SUPPORTED_32_BIT_ABIS)).append('\n');
+        report.append("64-bit ABIs: ").append(join(Build.SUPPORTED_64_BIT_ABIS)).append("\n\n");
 
         PackageManager pm = getPackageManager();
         report.append("Vulkan feature: ")
               .append(pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) ? "YES" : "NO")
-              .append('\\n');
+              .append('\n');
         report.append("Vulkan version feature: ")
               .append(pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION) ? "YES" : "NO")
-              .append('\\n');
+              .append('\n');
 
         ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ConfigurationInfo gl = am.getDeviceConfigurationInfo();
         report.append("OpenGL ES requirement: ")
-              .append(String.format(Locale.US, "0x%08X", gl.reqGlEsVersion)).append('\\n');
-        report.append("Low-RAM device flag: ").append(am.isLowRamDevice()).append('\\n');
+              .append(String.format(Locale.US, "0x%08X", gl.reqGlEsVersion)).append('\n');
+        report.append("Low-RAM device flag: ").append(am.isLowRamDevice()).append('\n');
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         am.getMemoryInfo(memory);
-        report.append("RAM total: ").append(bytes(memory.totalMem)).append('\\n');
-        report.append("RAM available now: ").append(bytes(memory.availMem)).append('\\n');
+        report.append("RAM total: ").append(bytes(memory.totalMem)).append('\n');
+        report.append("RAM available now: ").append(bytes(memory.availMem)).append('\n');
 
-        StatFs storage = new StatFs(new File(getFilesDir().getAbsolutePath()).getAbsolutePath());
-        report.append("Data free: ").append(bytes(storage.getAvailableBytes())).append('\\n');
-        report.append("Data total: ").append(bytes(storage.getTotalBytes())).append("\\n\\n");
+        StatFs storage = new StatFs(getFilesDir().getAbsolutePath());
+        report.append("Data free: ").append(bytes(storage.getAvailableBytes())).append('\n');
+        report.append("Data total: ").append(bytes(storage.getTotalBytes())).append("\n\n");
         report.append("This app only reports device capabilities. It does NOT install or run games.");
 
         TextView text = new TextView(this);
