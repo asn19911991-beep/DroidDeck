@@ -29,3 +29,25 @@ Telefonun gerçek ABI ve Vulkan sürücüsünü raporlayan çıktısı henüz al
 - Vulkan gereksinimi kaldırılmadı.
 - ARM64 yerel kitaplıkları ARMv7 olarak yeniden adlandırılmadı veya paketlenmedi.
 - Çalıştığı doğrulanmamış APK yayımlanmadı.
+
+
+## Gerçek cihaz teşhis sonucu (2026-12-20)
+
+Kullanıcının Galaxy J7 Prime 2 cihazında çalıştırdığı Device Check APK'sı aşağıdaki değerleri raporladı:
+
+- Model: `samsung SM-G611F`
+- Android: 9 / API 28
+- Desteklenen ABI'ler: `armeabi-v7a, armeabi`
+- 64 bit ABI: yok
+- EGL: `1.4 Android META-EGL`
+- GL vendor: `ARM`
+- GL renderer: `Mali-T830`
+- GL version: `OpenGL ES 3.2 v1.r28p0-01rel0`
+- RAM: 2.75 GiB; ölçüm anında kullanılabilir RAM yaklaşık 0.87 GiB
+- Boş uygulama veri alanı: yaklaşık 4.48 GiB
+
+Bu sonuç, cihazın çalışan Android grafik sürücüsünün Mali-T830 olduğunu ve OpenGL ES 3.2 sunduğunu doğrular. Bu, Vulkan 1.1 desteğinin doğrulandığı anlamına gelmez: Android PackageManager'ın Vulkan özellik bildirimleri `YES` olsa da teşhis uygulaması Vulkan fiziksel cihazını veya sürücü API sürümünü sorgulamamıştır. Dolayısıyla Vulkan uyumluluğu hâlâ doğrulanmamıştır.
+
+Gerçek cihaz çıktısı, önceki ABI tespitini de doğrular: bu kurulumda 64 bit Android ABI yoktur. Bu nedenle mevcut AArch64/ARM64 yerel çalışma zamanı bileşenleri bu telefonda doğrudan çalıştırılamaz. Mali-T830 ve OpenGL ES 3.2 bilgisi bu temel ARM64 engelini değiştirmez.
+
+**Güncel karar:** Galaxy J7 Prime 2 üzerinde mevcut DroidDeck oyun çalışma zincirinin çalışacağına dair dayanak yoktur; mevcut proje yapısı ve gerçek cihaz ABI'si nedeniyle bu telefon için oynanabilir bir ARMv7 portu hedefi desteklenmiyor. Teşhis APK'sı yalnızca donanım/driver bilgisi toplar; oyun çalıştırmaz.
