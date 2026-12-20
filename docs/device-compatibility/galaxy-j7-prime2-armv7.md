@@ -51,3 +51,17 @@ Bu sonuç, cihazın çalışan Android grafik sürücüsünün Mali-T830 olduğu
 Gerçek cihaz çıktısı, önceki ABI tespitini de doğrular: bu kurulumda 64 bit Android ABI yoktur. Bu nedenle mevcut AArch64/ARM64 yerel çalışma zamanı bileşenleri bu telefonda doğrudan çalıştırılamaz. Mali-T830 ve OpenGL ES 3.2 bilgisi bu temel ARM64 engelini değiştirmez.
 
 **Güncel karar:** Galaxy J7 Prime 2 üzerinde mevcut DroidDeck oyun çalışma zincirinin çalışacağına dair dayanak yoktur; mevcut proje yapısı ve gerçek cihaz ABI'si nedeniyle bu telefon için oynanabilir bir ARMv7 portu hedefi desteklenmiyor. Teşhis APK'sı yalnızca donanım/driver bilgisi toplar; oyun çalıştırmaz.
+
+
+## Source-level runtime blocker confirmed
+
+A further source inspection confirms this is not just an APK ABI-filter issue:
+
+- `app/src/main/java/com/droiddeck/launcher/runtime/NativeGuest.kt` searches only for `ld-linux-aarch64.so.1` in the installed Linux root filesystem.
+- The native guest library search path includes `usr/lib/aarch64-linux-gnu`.
+- `app/src/main/cpp/CMakeLists.txt` builds multiple native libraries and executables as part of the Android application; adding `armeabi-v7a` to Gradle alone would not provide ARMv7 builds of these components.
+- The app's `Application.onCreate()` initializes `NativeGuest` as part of normal startup, so the aarch64 guest runtime is a core execution path, not an optional icon or settings screen.
+
+This means a real ARMv7 port would need, at minimum, an ARMv7 Linux rootfs and loader, a matching ARMv7 native hook/preload implementation, ARMv7 builds of the Android JNI targets, and an audited replacement for every aarch64-only dependency. Those assets are not present in the current branch.
+
+**Engineering decision:** do not change `abiFilters` to include ARMv7 in the production app until this runtime chain exists. Doing so would risk producing an APK that installs but cannot start a game session. No ARMv7 playable build is claimed.
