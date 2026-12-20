@@ -96,12 +96,30 @@ object NativeGuest {
         }
     }
 
+    /**
+     * Resolve the guest ELF loader from files actually present in the rootfs. Android ABI and
+     * guest ABI are deliberately not assumed to be identical: an ARMv7 rootfs must ship its
+     * own hard-float loader and matching libraries before native launch can work.
+     */
+    private val GUEST_LOADERS = listOf(
+        "usr/lib/ld-linux-aarch64.so.1",
+        "lib/ld-linux-aarch64.so.1",
+        "usr/lib/arm-linux-gnueabihf/ld-linux-armhf.so.3",
+        "lib/ld-linux-armhf.so.3",
+    )
+
     fun loader(root: File): File? =
-        listOf("usr/lib/ld-linux-aarch64.so.1", "lib/ld-linux-aarch64.so.1").map { File(root, it) }.firstOrNull { it.exists() }
+        GUEST_LOADERS.asSequence().map { File(root, it) }.firstOrNull { it.isFile }
 
     fun available(root: File): Boolean = hook(root).isFile && loader(root) != null
 
-    fun libraryPath(root: File): String = LIB_DIRS.joinToString(":") { File(root, it).path }
+    fun libraryPath(root: File): String {
+        val guestDirs = when (loader(root)?.name) {
+            "ld-linux-armhf.so.3" -> LIB_DIRS + "usr/lib/arm-linux-gnueabihf"
+            else -> LIB_DIRS
+        }
+        return guestDirs.distinct().joinToString(":") { File(root, it).path }
+    }
 
     /** Environment every native process starts with; a guest `env -i` is re-seeded by the hook. */
     fun environment(root: File, program: String, preload: List<String> = emptyList()): Map<String, String> = linkedMapOf(
@@ -228,16 +246,32 @@ object NativeGuest {
     }
 
     /** See [ElfSeccompPatch]: the linker and libc must survive Android's seccomp filter before the hook loads. */
-    fun patchForSeccomp(root: File): Int =
-        listOf("usr/lib/ld-linux-aarch64.so.1", "usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
-            "usr/lib/aarch64-linux-gnu/libc.so.6", "usr/lib/libc.so.6")
-            .map { File(root, it) }.filter { it.exists() }
+    fun patchForSeccomp(root: File): Int {
+        val armv7 = loader(root)?.name == "ld-linux-armhf.so.3"
+        val candidates = if (armv7) {
+            listOf(
+                "usr/lib/arm-linux-gnueabihf/ld-linux-armhf.so.3",
+                "lib/ld-linux-armhf.so.3",
+                "usr/lib/arm-linux-gnueabihf/libc.so.6",
+                "lib/arm-linux-gnueabihf/libc.so.6",
+                "usr/lib/libc.so.6",
+            )
+        } else {
+            listOf(
+                "usr/lib/ld-linux-aarch64.so.1",
+                "usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1",
+                "usr/lib/aarch64-linux-gnu/libc.so.6",
+                "usr/lib/libc.so.6",
+            )
+        }
+        return candidates.map { File(root, it) }.filter { it.isFile }
             .distinctBy { it.canonicalPath }.sumOf { file ->
                 runCatching { ElfSeccompPatch.patchFile(file) }.getOrElse {
                     android.util.Log.e(TAG, "native userland: could not patch $file for Android's seccomp filter; programs will die with SIGSYS", it)
                     0
                 }
             }
+    }
 
     private const val RELINK_STAMP = "etc/droiddeck/native-symlinks"
 
